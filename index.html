@@ -3,332 +3,103 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PSL & Sign Language Live Captions (English & Urdu)</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu&display=swap" rel="stylesheet" />
+  <meta name="theme-color" content="#10233f" />
+  <meta name="description" content="A local-first communication and Pakistani Sign Language learning prototype." />
+  <title>Sign to Action — Communication for everyone</title>
   <style>
-    * { box-sizing: border-box; }
-    body { font-family: system-ui, -apple-system, sans-serif; background: #0b1120; color: #f8fafc; margin: 0; padding: 18px; display: flex; flex-direction: column; align-items: center; }
-    h1 { margin: 0 0 12px; font-size: 1.25rem; text-align: center; }
-    .stage { position: relative; width: 640px; max-width: 100%; border-radius: 14px; overflow: hidden; background: #000; border: 1px solid #1e293b; }
-    video, canvas { width: 100%; display: block; transform: scaleX(-1); }
-    canvas { position: absolute; inset: 0; pointer-events: none; }
-    .badge { position: absolute; top: 10px; left: 10px; background: rgba(15, 23, 42, .85); padding: 5px 10px; border-radius: 999px; font-size: .8rem; border: 1px solid #334155; }
-    .captions { margin-top: 12px; width: 640px; max-width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .box { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 14px; min-height: 88px; display: flex; flex-direction: column; justify-content: space-between; }
-    .box-head { display: flex; justify-content: space-between; align-items: center; color: #94a3b8; font-size: .75rem; text-transform: uppercase; margin-bottom: 6px; }
-    .en-text { font-size: 1.3rem; font-weight: 600; overflow-wrap: anywhere; }
-    .ur-text { font-family: 'Noto Nastaliq Urdu', serif; font-size: 1.4rem; direction: rtl; text-align: right; line-height: 2; overflow-wrap: anywhere; }
-    .panel { margin-top: 12px; width: 640px; max-width: 100%; background: #111827; border: 1px solid #1f2937; border-radius: 12px; padding: 12px; }
-    .row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; align-items: center; }
-    input, select, button { padding: 9px 12px; border-radius: 8px; border: 1px solid #374151; background: #1f2937; color: #fff; font-size: .9rem; }
-    button { cursor: pointer; background: #2563eb; border-color: #2563eb; font-weight: 600; }
-    button.secondary { background: #334155; border-color: #475569; }
-    button.success { background: #059669; border-color: #059669; }
-    .guide { margin-top: 10px; font-size: .82rem; color: #94a3b8; line-height: 1.6; text-align: center; }
-    .chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 8px; }
-    .chip { background: #1e293b; border: 1px solid #334155; padding: 4px 9px; border-radius: 999px; font-size: .78rem; color: #cbd5e1; }
-    @media (max-width: 520px) { body { padding: 12px; } .captions { grid-template-columns: 1fr; } }
+    :root{--navy:#10233f;--navy2:#183451;--teal:#087e82;--teal-light:#e4f5f3;--ink:#17283d;--muted:#607187;--line:#dce5eb;--paper:#f5f8fa;--white:#fff;--amber:#fff4d8;--shadow:0 12px 32px rgba(16,35,63,.08)}
+    *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}button,input,textarea,select{font:inherit}button{cursor:pointer}button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid #23a5a2;outline-offset:2px}a{color:var(--teal)}.urdu{font-family:"Noto Nastaliq Urdu","Noto Naskh Arabic",serif;direction:rtl;text-align:right;line-height:2}.shell{max-width:1180px;margin:auto;padding:20px}.top{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:20px}.brand{display:flex;gap:12px;align-items:center}.logo{width:44px;height:44px;display:grid;place-items:center;background:var(--navy);color:white;border-radius:14px;font-size:23px}.brand h1{font-size:1.15rem;line-height:1.2;margin:0;color:var(--navy)}.brand small{color:var(--muted)}.locale{border:1px solid var(--line);border-radius:10px;padding:8px;background:white;color:var(--ink)}.tabs{display:flex;gap:8px;overflow:auto;padding:5px;margin:0 0 18px;border-bottom:1px solid var(--line)}.tab{white-space:nowrap;border:0;background:transparent;color:var(--muted);padding:11px 15px;border-radius:10px;font-weight:700}.tab[aria-selected="true"]{background:var(--navy);color:white}.page{display:none}.page.active{display:block}.hero{background:linear-gradient(120deg,var(--navy),#1a4562);color:white;border-radius:22px;padding:25px;margin-bottom:18px}.hero h2{font-size:clamp(1.45rem,3vw,2.1rem);margin:0 0 6px}.hero p{margin:0;max-width:760px;color:#d9e8ef}.grid{display:grid;grid-template-columns:1.2fr .8fr;gap:18px}.card{background:var(--white);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:var(--shadow);margin-bottom:18px}.card h3{margin:0 0 10px;color:var(--navy);font-size:1.1rem}.card h4{margin:12px 0 5px}.muted{color:var(--muted)}.small{font-size:.88rem}.stage{position:relative;background:#08111c;overflow:hidden;border-radius:15px;aspect-ratio:4/3;max-height:520px;display:grid;place-items:center;color:#fff}.stage video,.stage canvas{position:absolute;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}.stage canvas{pointer-events:none}.stage-message{z-index:1;text-align:center;padding:24px;max-width:390px}.badge{position:absolute;z-index:2;top:12px;left:12px;background:#10233fdd;color:white;border:1px solid #ffffff44;padding:5px 10px;border-radius:999px;font-size:.82rem}.controls,.row{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:12px}.btn{border:1px solid var(--teal);background:var(--teal);color:white;padding:10px 15px;border-radius:10px;font-weight:700}.btn.secondary{background:white;color:var(--navy);border-color:var(--line)}.btn.dark{background:var(--navy);border-color:var(--navy)}.btn.danger{background:#a83232;border-color:#a83232}.btn:disabled{opacity:.55;cursor:not-allowed}.output{border:1px solid var(--line);border-radius:13px;padding:15px;margin-top:12px;min-height:94px}.output .en{font-size:1.45rem;font-weight:750;color:var(--navy)}.output .urdu{font-size:1.35rem}.meter{height:8px;border-radius:9px;background:#e8edf0;overflow:hidden;margin:5px 0}.meter span{display:block;height:100%;width:0;background:var(--teal);transition:width .2s}.notice{background:var(--amber);border:1px solid #f1d996;border-radius:12px;padding:12px;color:#59491d}.transcript{max-height:250px;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:10px}.transcript-item{padding:9px;border-bottom:1px solid var(--line)}.transcript-item:last-child{border:0}.transcript-item time{color:var(--muted);font-size:.78rem}.suggestion,.phrase,.dictionary-entry{border:1px solid var(--line);padding:12px;border-radius:12px;margin:8px 0}.suggestion{display:flex;justify-content:space-between;gap:12px;align-items:center}.suggestion p{margin:0}.suggestion-actions{display:flex;gap:6px;flex-wrap:wrap}.text-input{width:100%;padding:12px;border:1px solid #cbd6df;border-radius:10px;background:white;color:var(--ink)}textarea.text-input{min-height:110px;resize:vertical}.field{display:grid;gap:6px;margin:10px 0}.field label{font-weight:650}.pill{display:inline-block;background:var(--teal-light);color:#075b5e;border-radius:999px;padding:3px 9px;font-size:.8rem}.search-row{display:flex;gap:9px;flex-wrap:wrap}.search-row input{flex:1;min-width:190px}.list{padding-left:22px}.mission{max-width:850px;margin:auto}.mission p{font-size:1.06rem}.lesson-card{border:1px solid var(--line);padding:14px;border-radius:14px;margin:9px 0}.lesson-card.done{border-color:var(--teal);background:#f0fbf9}.quick-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.quick-card{border:1px solid var(--line);padding:12px;border-radius:12px}.quick-card p{margin:4px 0}.empty{color:var(--muted);padding:10px}.hidden{display:none!important}.footer{color:var(--muted);font-size:.82rem;text-align:center;padding:14px}.progress{height:8px;background:#e9eef2;border-radius:8px;overflow:hidden}.progress span{display:block;height:100%;background:var(--teal);width:0}.inline-label{display:flex;align-items:center;gap:7px}.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--navy);color:white;padding:10px 16px;border-radius:10px;z-index:5}
+    @media(max-width:800px){.grid{grid-template-columns:1fr}.shell{padding:13px}.hero{padding:20px}.card{padding:15px}.top{align-items:flex-start}}@media(max-width:480px){.quick-grid{grid-template-columns:1fr}.suggestion{align-items:flex-start;flex-direction:column}.brand small{display:none}.tab{padding:10px 12px}}
   </style>
 </head>
 <body>
-  <h1>Sign Language Live Translator • اشاروں کی زبان کا مترجم</h1>
+  <div class="shell">
+    <header class="top"><div class="brand"><div class="logo" aria-hidden="true">↔</div><div><h1>Sign to Action</h1><small>Communication should never be a privilege.</small></div></div><label class="small" for="uiLanguage">Language <select id="uiLanguage" class="locale" aria-label="Interface language"><option value="en">English</option><option value="ur">اردو</option></select></label></header>
+    <nav class="tabs" role="tablist" aria-label="Main navigation"><button class="tab" role="tab" aria-selected="true" aria-controls="livePage" id="tab-live" data-page="livePage">LIVE TRANSLATE</button><button class="tab" role="tab" aria-selected="false" aria-controls="learnPage" id="tab-learn" data-page="learnPage">LEARN PSL</button><button class="tab" role="tab" aria-selected="false" aria-controls="textPage" id="tab-text" data-page="textPage">TEXT &amp; VOICE</button><button class="tab" role="tab" aria-selected="false" aria-controls="missionPage" id="tab-mission" data-page="missionPage">OUR MISSION</button></nav>
 
-  <div class="stage">
-    <video id="cam" autoplay playsinline muted></video>
-    <canvas id="overlay"></canvas>
-    <div class="badge" id="liveBadge">Loading hand-tracking model…</div>
-  </div>
+    <main>
+      <section id="livePage" class="page active" role="tabpanel" aria-labelledby="tab-live">
+        <div class="hero"><h2>Live communication, on your terms.</h2><p>Camera processing runs in this browser. Start it only when you choose. This prototype's pose rules are experimental and are not validated PSL translation.</p></div>
+        <div class="grid"><section class="card"><h3>Live camera translation</h3><div class="stage"><video id="cam" autoplay playsinline muted class="hidden"></video><canvas id="overlay" class="hidden"></canvas><div class="badge" id="liveBadge">Camera off</div><div class="stage-message" id="stageMessage">Select <strong>Start camera</strong> when you are ready. Camera access is not requested until then.</div></div>
+          <div class="controls"><button class="btn" id="cameraBtn">Start camera</button><button class="btn secondary" id="pauseBtn" disabled>Pause translation</button><button class="btn secondary" id="resetBtn">Reset transcript</button></div><div class="output" aria-live="polite"><div class="small muted">LATEST PROTOTYPE MATCH · <span id="confidenceText">No match</span></div><div class="meter"><span id="confidenceMeter"></span></div><div class="en" id="enCaption">Waiting for camera</div><div class="urdu" id="urCaption" lang="ur">کیمرہ شروع ہونے کا انتظار ہے</div></div>
+          <div class="notice small" style="margin-top:12px"><strong>Accuracy &amp; safety:</strong> landmark pose heuristics and saved samples are experimental demonstrations, not a verified PSL model. Dynamic signs, grammar, two-handed signs, dialects, and context are not reliably recognized. Confirm every message; use a qualified interpreter for important communication.</div>
+        </section>
+        <div><section class="card"><h3>How would you like to respond?</h3><p class="muted small" id="suggestionContext">Choose from curated replies. Nothing is sent automatically.</p><div id="suggestions"></div></section>
+          <section class="card"><h3>Conversation transcript</h3><div class="row"><button class="btn secondary" id="copyTranscript">Copy</button><button class="btn secondary" id="exportTranscript">Export</button><button class="btn secondary" id="saveConversation">Save locally</button><label class="inline-label small"><input type="checkbox" id="consentSave"> I consent to saving this transcript</label></div><div class="transcript" id="transcript" aria-live="polite"><p class="empty">Recognized prototype matches will appear here. Transcript is not saved unless you opt in.</p></div><h4>Conversation summary</h4><p id="summary" class="muted">A summary will be based only on recognized words; no missing details or emotions are inferred.</p></section>
+        </div></div>
+        <details class="card"><summary><strong>Manage local sample vocabulary</strong></summary><p class="small muted">Only add a sample when you have permission to demonstrate the gesture. A single captured pose can match only similar static poses; it does not train a robust sign recognizer. These samples are unverified, local to this browser, and never uploaded by this page.</p><div class="row"><input class="text-input" style="flex:1;min-width:150px" id="enInput" placeholder="English label"><input class="text-input urdu" style="flex:1;min-width:150px" id="urInput" placeholder="اردو ترجمہ" lang="ur"><button class="btn" id="saveSample">Save current pose</button><button class="btn secondary" id="exportSigns">Export samples JSON</button></div><p id="status" class="small muted">Camera and MediaPipe load only after you start the camera.</p><div id="vocabList" class="row"></div></details>
+      </section>
 
-  <div class="captions">
-    <section class="box">
-      <div class="box-head"><span>English</span><button class="secondary" style="padding:3px 8px;font-size:.75rem" id="speakEnBtn" type="button">Speak</button></div>
-      <div class="en-text" id="enCaption">Starting camera…</div>
-    </section>
-    <section class="box">
-      <div class="box-head" style="flex-direction:row-reverse"><span>اردو</span><button class="secondary" style="padding:3px 8px;font-size:.75rem" id="speakUrBtn" type="button">آواز</button></div>
-      <div class="ur-text" id="urCaption">کیمرہ شروع ہو رہا ہے...</div>
-    </section>
-  </div>
+      <section id="learnPage" class="page" role="tabpanel" aria-labelledby="tab-learn"><div class="hero"><h2>Learn PSL with care and curiosity.</h2><p>Browse starter vocabulary and lessons. Entries without reviewed media are text references, not verified demonstrations. PSL.org.pk is linked as the authoritative external resource; no videos are copied here.</p></div>
+        <section class="card"><h3>Searchable starter dictionary</h3><div class="search-row"><input id="dictSearch" class="text-input" placeholder="Search English or اردو" aria-label="Search dictionary"><select id="dictCategory" class="locale" aria-label="Filter by category"><option value="all">All categories</option></select></div><p class="small muted">These bilingual text prompts are a learning scaffold, not a complete PSL dictionary. No gesture demonstrations are included unless a verified source is available.</p><div id="dictionary"></div><p><a href="https://psl.org.pk/dictionary" target="_blank" rel="noopener noreferrer">Visit the official PSL dictionary ↗</a></p></section>
+        <section class="card"><h3>Beginner learning path</h3><p class="muted small">Practice with a PSL educator or Deaf community member. A written word or isolated sign does not teach PSL grammar.</p><div class="progress" aria-label="Lesson progress"><span id="progressBar"></span></div><p id="progressLabel" class="small muted"></p><div id="lessons"></div><h4>Favourites</h4><div id="favourites" class="row"></div></section>
+      </section>
 
-  <section class="panel">
-    <div class="row" style="margin-bottom:10px">
-      <label style="font-size:.85rem;color:#cbd5e1"><input type="checkbox" id="autoVoice" /> Auto-speak captions</label>
-      <select id="voiceLang" aria-label="Voice language">
-        <option value="both">Speak English + Urdu</option>
-        <option value="en">Speak English only</option>
-        <option value="ur">Speak Urdu only</option>
-      </select>
-      <button id="clearBtn" class="secondary" type="button">Clear Text</button>
-      <button id="exportBtn" class="secondary" type="button">Export Signs (JSON)</button>
-    </div>
-    <div class="row">
-      <input id="enInput" type="text" placeholder="English (e.g. Water)" aria-label="English sign label" />
-      <input id="urInput" type="text" placeholder="اردو (مثلاً پانی)" aria-label="Urdu sign label" style="direction:rtl" />
-      <button id="saveSample" class="success" type="button">+ Save New Sign</button>
-    </div>
-    <div class="guide" id="status">Hold a sign steady for about 1 second. Camera access is required; use this page over HTTPS.</div>
-    <div class="chips" id="vocabList" aria-label="Available sign labels"></div>
-  </section>
+      <section id="textPage" class="page" role="tabpanel" aria-labelledby="tab-text"><div class="hero"><h2>Text &amp; voice</h2><p>Type, speak, or show a quick message. Speech and microphone features depend on browser support and permission.</p></div><div class="grid"><section class="card"><h3>Text to speech</h3><div class="field"><label for="messageText">Your message</label><textarea id="messageText" class="text-input" placeholder="Type in English or Urdu…"></textarea></div><div class="row"><label for="ttsLang">Read in</label><select id="ttsLang" class="locale"><option value="en-US">English</option><option value="ur-PK">Urdu</option></select><button class="btn" id="speakBtn">Speak</button><button class="btn secondary" id="pauseSpeech">Pause</button><button class="btn secondary" id="resumeSpeech">Resume</button><button class="btn secondary" id="stopSpeech">Stop</button><button class="btn secondary" id="clearText">Clear</button></div><p id="ttsStatus" class="small muted" aria-live="polite">Voice availability is checked by your browser when you press Speak.</p></section>
+        <section class="card"><h3>Speech to text</h3><p class="small muted">Microphone access is requested only when you select Start listening. You can always type instead.</p><label for="sttLang">Recognition language</label><select id="sttLang" class="locale"><option value="en-US">English</option><option value="ur-PK">Urdu (if supported)</option></select><div class="row"><button class="btn" id="listenBtn">Start listening</button><button class="btn secondary" id="stopListenBtn" disabled>Stop listening</button></div><label class="field" for="speechResult">Recognized text — edit before sharing</label><textarea id="speechResult" class="text-input" placeholder="Speech recognition result or type here…"></textarea><p id="sttStatus" class="small muted" aria-live="polite"></p></section></div>
+        <section class="card"><h3>Quick communication cards</h3><p class="small muted">Select Speak to read the message aloud. No verified PSL demonstration is currently available in this prototype.</p><div class="quick-grid" id="quickCards"></div></section>
+      </section>
 
-  <script type="module">
-    import { FilesetResolver, HandLandmarker, DrawingUtils } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm";
-
-    // Optional Supabase settings. Leave empty to use this device's local storage only.
-    const SUPABASE_URL = "";
-    const SUPABASE_ANON_KEY = "";
-    const STORAGE_KEY = "psl_custom_signs";
-
-    const video = document.getElementById("cam");
-    const canvas = document.getElementById("overlay");
-    const ctx = canvas.getContext("2d");
-    const enCaption = document.getElementById("enCaption");
-    const urCaption = document.getElementById("urCaption");
-    const liveBadge = document.getElementById("liveBadge");
-    const statusEl = document.getElementById("status");
-    const vocabList = document.getElementById("vocabList");
-
-    // These are demo pose heuristics, not a validated Pakistan Sign Language dictionary.
-    const BUILT_IN_SIGNS = [
-      { name: "Open Palm", en: "Assalam-o-Alaikum / Hello", ur: "السلام علیکم" },
-      { name: "Closed Fist", en: "Yes", ur: "جی ہاں" },
-      { name: "Index Up", en: "No / Wait", ur: "نہیں / رکیں" },
-      { name: "Two Fingers", en: "Peace / Good", ur: "ٹھیک ہے" },
-      { name: "Three Fingers", en: "Water", ur: "پانی" },
-      { name: "Four Fingers", en: "Help", ur: "مدد" },
-      { name: "Thumb + Pinky", en: "Call / Phone", ur: "فون کریں" },
-      { name: "ILY Sign", en: "Thank You / Love", ur: "شکریہ" }
-    ];
-
-    function readSavedSamples() {
-      try {
-        const value = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-        return Array.isArray(value) ? value.filter(s => s && typeof s.en === "string" && typeof s.ur === "string" && Array.isArray(s.vec)) : [];
-      } catch { return []; }
-    }
-
-    let customSamples = readSavedSamples();
-    let latestVec = null;
-    let lastKey = "";
-    let streak = 0;
-    let enSentence = [];
-    let urSentence = [];
-
-    function renderVocabChips() {
-      vocabList.replaceChildren();
-      for (const sign of [...BUILT_IN_SIGNS, ...customSamples]) {
-        const chip = document.createElement("span");
-        chip.className = "chip";
-        chip.textContent = `${customSamples.includes(sign) ? "★ " : ""}${sign.en} (${sign.ur})`;
-        vocabList.append(chip);
-      }
-    }
-    renderVocabChips();
-
-    function speakText(text, lang) {
-      if (!("speechSynthesis" in window) || !text) return;
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = lang;
-      utterance.rate = 0.95;
-      window.speechSynthesis.speak(utterance);
-    }
-
-    function announceMatch(match) {
-      if (!document.getElementById("autoVoice").checked || !("speechSynthesis" in window)) return;
-      const mode = document.getElementById("voiceLang").value;
-      window.speechSynthesis.cancel();
-      if (mode === "en" || mode === "both") speakText(match.en, "en-US");
-      if (mode === "ur" || mode === "both") speakText(match.ur, "ur-PK");
-    }
-
-    document.getElementById("speakEnBtn").onclick = () => speakText(enCaption.textContent, "en-US");
-    document.getElementById("speakUrBtn").onclick = () => speakText(urCaption.textContent, "ur-PK");
-
-    async function loadCloudSigns() {
-      if (!SUPABASE_URL || !SUPABASE_ANON_KEY) return;
-      try {
-        const response = await fetch(`${SUPABASE_URL}/rest/v1/signs?select=en,ur,vec`, {
-          headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` }
-        });
-        if (!response.ok) throw new Error(`Supabase returned ${response.status}`);
-        const rows = await response.json();
-        if (Array.isArray(rows)) {
-          customSamples = rows.filter(s => s && typeof s.en === "string" && typeof s.ur === "string" && Array.isArray(s.vec));
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(customSamples));
-          renderVocabChips();
-        }
-      } catch (error) { console.warn("Cloud sign load skipped:", error); }
-    }
-
-    async function saveCloudSign(sample) {
-      if (!SUPABASE_URL || !SUPABASE_ANON_KEY) return;
-      const response = await fetch(`${SUPABASE_URL}/rest/v1/signs`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          apikey: SUPABASE_ANON_KEY,
-          Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
-          Prefer: "return=minimal"
-        },
-        body: JSON.stringify(sample)
-      });
-      if (!response.ok) throw new Error(`Supabase returned ${response.status}`);
-    }
-
-    function normalizeLandmarks(lm) {
-      const wrist = lm[0];
-      const relative = lm.map(p => [p.x - wrist.x, p.y - wrist.y, p.z - wrist.z]);
-      const maxDist = Math.max(...relative.map(([x, y, z]) => Math.hypot(x, y, z)), 1e-5);
-      return relative.flatMap(([x, y, z]) => [x / maxDist, y / maxDist, z / maxDist]);
-    }
-
-    function detectBuiltIn(lm) {
-      const indexUp = lm[8].y < lm[6].y;
-      const middleUp = lm[12].y < lm[10].y;
-      const ringUp = lm[16].y < lm[14].y;
-      const pinkyUp = lm[20].y < lm[18].y;
-      const thumbOut = Math.abs(lm[4].x - lm[2].x) > 0.065;
-
-      if (indexUp && middleUp && ringUp && pinkyUp) return BUILT_IN_SIGNS[0]; // Salam
-      if (!indexUp && !middleUp && !ringUp && !pinkyUp && !thumbOut) return BUILT_IN_SIGNS[1]; // Yes
-      if (indexUp && !middleUp && !ringUp && !pinkyUp && !thumbOut) return BUILT_IN_SIGNS[2]; // No
-      if (indexUp && middleUp && !ringUp && !pinkyUp) return BUILT_IN_SIGNS[3]; // Peace/Good
-      if (indexUp && middleUp && ringUp && !pinkyUp) return BUILT_IN_SIGNS[4]; // Water
-      if (indexUp && middleUp && ringUp && pinkyUp && !thumbOut) return BUILT_IN_SIGNS[5]; // Help
-      if (!indexUp && !middleUp && !ringUp && pinkyUp && thumbOut) return BUILT_IN_SIGNS[6]; // Call
-      if (indexUp && !middleUp && !ringUp && pinkyUp && thumbOut) return BUILT_IN_SIGNS[7]; // Thank you
-      return null;
-    }
-
-    function predict(lm, vec) {
-      let best = null;
-      let bestDist = Infinity;
-      for (const sample of customSamples) {
-        if (sample.vec.length !== vec.length) continue;
-        let sum = 0;
-        for (let i = 0; i < vec.length; i++) {
-          const d = vec[i] - sample.vec[i];
-          sum += d * d;
-        }
-        const dist = Math.sqrt(sum);
-        if (dist < bestDist) { bestDist = dist; best = sample; }
-      }
-      if (best && bestDist < 1.2) return { en: best.en, ur: best.ur };
-      return detectBuiltIn(lm);
-    }
-
-    document.getElementById("saveSample").onclick = async () => {
-      const en = document.getElementById("enInput").value.trim();
-      const ur = document.getElementById("urInput").value.trim();
-      if (!en || !ur || !latestVec) {
-        statusEl.textContent = "Show your hand to the camera and enter both English and Urdu text first.";
-        return;
-      }
-      const sample = { en, ur, vec: [...latestVec] };
-      customSamples.push(sample);
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(customSamples));
-        await saveCloudSign(sample);
-        statusEl.textContent = `Saved: "${en}" / "${ur}". Local signs are saved in this browser.`;
-      } catch (error) {
-        customSamples.pop();
-        statusEl.textContent = `Could not save sign: ${error.message}`;
-        return;
-      }
-      renderVocabChips();
-    };
-
-    document.getElementById("clearBtn").onclick = () => {
-      enSentence = [];
-      urSentence = [];
-      lastKey = "";
-      streak = 0;
-      enCaption.textContent = "Show a hand sign...";
-      urCaption.textContent = "ہاتھ کا اشارہ دکھائیں...";
-    };
-
-    document.getElementById("exportBtn").onclick = () => {
-      const blob = new Blob([JSON.stringify(customSamples, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = "psl-signs.json";
-      link.click();
-      URL.revokeObjectURL(url);
-    };
-
-    async function start() {
-      try {
-        await loadCloudSigns();
-        const vision = await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
-        const landmarker = await HandLandmarker.createFromOptions(vision, {
-          baseOptions: {
-            modelAssetPath: "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",
-            delegate: "GPU"
-          },
-          runningMode: "VIDEO",
-          numHands: 1
-        });
-        const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 }, audio: false });
-        video.srcObject = stream;
-        await video.play();
-        canvas.width = video.videoWidth || 640;
-        canvas.height = video.videoHeight || 480;
-        const drawer = new DrawingUtils(ctx);
-        liveBadge.textContent = "Camera active";
-        enCaption.textContent = "Show a hand sign...";
-        urCaption.textContent = "ہاتھ کا اشارہ دکھائیں...";
-
-        let lastTime = -1;
-        function loop(now) {
-          if (now !== lastTime) {
-            lastTime = now;
-            const result = landmarker.detectForVideo(video, now);
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-            if (result.landmarks && result.landmarks[0]) {
-              const lm = result.landmarks[0];
-              drawer.drawConnectors(lm, HandLandmarker.HAND_CONNECTIONS, { color: "#38bdf8", lineWidth: 3 });
-              drawer.drawLandmarks(lm, { color: "#facc15", radius: 3 });
-              latestVec = normalizeLandmarks(lm);
-              const match = predict(lm, latestVec);
-              const key = match ? `${match.en}|${match.ur}` : "";
-              if (key && key === lastKey) streak++;
-              else { lastKey = key; streak = key ? 1 : 0; }
-
-              if (streak === 20 && match) {
-                enSentence.push(match.en);
-                urSentence.push(match.ur);
-                announceMatch(match);
-              }
-              liveBadge.textContent = match ? `Detected: ${match.en}` : "Hand tracked";
-              if (enSentence.length) {
-                enCaption.textContent = enSentence.join(" • ");
-                urCaption.textContent = urSentence.join(" • ");
-              } else if (match) {
-                enCaption.textContent = `Detecting: ${match.en}…`;
-                urCaption.textContent = `شناخت: ${match.ur}…`;
-              }
-            } else {
-              latestVec = null;
-              streak = 0;
-              lastKey = "";
-              liveBadge.textContent = "Waiting for hand…";
-            }
-          }
-          requestAnimationFrame(loop);
-        }
-        requestAnimationFrame(loop);
-      } catch (error) {
-        console.error(error);
-        liveBadge.textContent = "Could not start";
-        enCaption.textContent = "Camera or hand-tracking setup failed.";
-        urCaption.textContent = "کیمرہ یا ہینڈ ٹریکنگ شروع نہیں ہو سکی۔";
-        statusEl.textContent = `${error.message || error} — allow camera access and open this site over HTTPS in a supported browser.`;
-      }
-    }
-
-    start();
-  </script>
+      <section id="missionPage" class="page"><div class="hero"><h2>Communication should never be a privilege.</h2><p>Building everyday tools that make communication more inclusive—one conversation at a time.</p></div><article class="card mission"><h3>Why we exist</h3><p>Sign to Action was created with a simple belief: everyone deserves to participate in everyday conversations, regardless of how they communicate.</p><p>Across Pakistan, Deaf, hard-of-hearing, and non-speaking individuals navigate workplaces, public spaces, businesses, and daily interactions in environments that are often not designed with their communication needs in mind. An everyday interaction can become an unnecessary barrier when people do not know how to communicate with one another.</p><p>Sign to Action aims to bridge that gap through accessible technology, Pakistan Sign Language learning resources, real-time communication assistance, and simple everyday tools.</p><h3>Who we serve</h3><p>Deaf, hard-of-hearing, non-speaking, and hearing people—with the understanding that no single tool or language fits everyone.</p><h3>Free accessibility and privacy</h3><p>We want to keep these tools free and accessible. Camera processing is intended to remain in your browser; the app does not upload or save camera recordings. Transcript storage is opt-in. Speech recognition and speech synthesis may be provided by your browser or its provider and may have different privacy practices; check your browser settings.</p><h3>Working with the Deaf community</h3><p>PSL content must be developed and validated with Deaf PSL users and qualified educators, including attention to regional variation. This prototype does not claim that validation has occurred. We welcome responsible collaboration and feedback.</p><p>Our goal is not to ask people to adapt to exclusion. It is to make the world a little more accommodating, one conversation at a time.</p><div class="notice"><strong>Important disclaimer:</strong> Sign to Action is a developing prototype, not a certified interpreter, and not a replacement for qualified sign-language interpreters or professional advice. Experimental computer-vision matches can be wrong. Do not rely on them for medical, legal, emergency, or other high-stakes communication.</div><p><a href="https://psl.org.pk/" target="_blank" rel="noopener noreferrer">Explore Pakistan Sign Language resources ↗</a></p></article></section>
+    </main><footer class="footer">Local-first prototype · No account required · <a href="https://psl.org.pk/" target="_blank" rel="noopener noreferrer">PSL.org.pk</a></footer>
+  </div><div id="toast" class="toast hidden" role="status"></div>
+<script type="module">
+  import { FilesetResolver, HandLandmarker, DrawingUtils } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm";
+  const $=id=>document.getElementById(id), KEY="sta_custom_signs_v2", TRANSCRIPT_KEY="sta_saved_conversations", LESSON_KEY="sta_lesson_progress", FAV_KEY="sta_favourites";
+  const builtIn=[
+    {id:"hello",name:"Open palm",en:"Hello / Salaam",ur:"السلام علیکم",category:"Greetings",label:"experimental pose heuristic"},
+    {id:"yes",name:"Closed fist",en:"Yes",ur:"جی ہاں",category:"Everyday conversation",label:"experimental pose heuristic"},
+    {id:"no",name:"Index finger up",en:"No / Wait",ur:"نہیں / انتظار کریں",category:"Everyday conversation",label:"experimental pose heuristic"},
+    {id:"peace",name:"Two fingers",en:"Peace / Good",ur:"امن / اچھا",category:"Everyday conversation",label:"experimental pose heuristic"},
+    {id:"water",name:"Three fingers",en:"Water",ur:"پانی",category:"Food and drinks",label:"experimental pose heuristic"},
+    {id:"help",name:"Four fingers",en:"Help",ur:"مدد",category:"Emergency communication",label:"experimental pose heuristic"},
+    {id:"call",name:"Thumb and pinky",en:"Call / Phone",ur:"فون کریں",category:"Everyday conversation",label:"experimental pose heuristic"},
+    {id:"love",name:"ILY-like pose",en:"Love / Thank you",ur:"محبت / شکریہ",category:"Everyday conversation",label:"experimental pose heuristic"}
+  ];
+  // Deliberately separate text vocabulary from recognition: dictionary words are never treated as detected gestures.
+  const dictionary=[...builtIn.map(({id,en,ur,category})=>({id,en,ur,category,verified:false})),
+    {id:"please",en:"Please",ur:"براہِ کرم",category:"Greetings",verified:false},{id:"goodbye",en:"Goodbye",ur:"خدا حافظ",category:"Greetings",verified:false},{id:"family",en:"Family",ur:"خاندان",category:"Family",verified:false},{id:"food",en:"Food",ur:"کھانا",category:"Food and drinks",verified:false},{id:"directions",en:"Directions",ur:"راستہ",category:"Transportation",verified:false},{id:"doctor",en:"Doctor",ur:"ڈاکٹر",category:"Healthcare",verified:false},{id:"thankyou",en:"Thank you",ur:"شکریہ",category:"Greetings",verified:false},{id:"howmuch",en:"How much does this cost?",ur:"اس کی قیمت کیا ہے؟",category:"Shopping",verified:false},{id:"water2",en:"I need water",ur:"مجھے پانی چاہیے",category:"Food and drinks",verified:false}];
+  const lessonData=[{title:"Level 1 · First Conversations",items:["Hello","Goodbye","Thank you","Please","Yes","No"]},{title:"Level 2 · Everyday Life",items:["Food","Family","Shopping","Directions","Numbers"]},{title:"Level 3 · Practical Communication",items:["Ask a question","Request assistance","Explain a problem","Make an appointment"]},{title:"Level 4 · Conversations",items:["Common expressions","Everyday dialogue","Sentence-level learning"]}];
+  const responses=[
+    {en:"Thank you.",ur:"شکریہ",tags:["order","thank","delivery","shopping","help","default"]},{en:"Please wait a moment.",ur:"براہِ کرم ایک لمحہ انتظار کریں۔",tags:["order","delivery","default"]},{en:"Is everything included?",ur:"کیا سب کچھ شامل ہے؟",tags:["order","delivery","shopping"]},{en:"Could you confirm that, please?",ur:"کیا آپ براہِ کرم اس کی تصدیق کر سکتے ہیں؟",tags:["order","confirm","default"]},{en:"I will check it now.",ur:"میں ابھی اسے دیکھتا/دیکھتی ہوں۔",tags:["order","shopping","default"]},{en:"Could you please repeat that?",ur:"کیا آپ براہِ کرم دوبارہ کہیں گے؟",tags:["default","question","help"]},{en:"I need help, please.",ur:"مجھے مدد چاہیے۔",tags:["help","medical","default"]},{en:"Where are you going?",ur:"آپ کہاں جا رہے ہیں؟",tags:["transport"]},{en:"I do not understand.",ur:"مجھے سمجھ نہیں آیا۔",tags:["medical","question","default"]}
+  ];
+  const quick=[{group:"Food delivery",items:[["Your order is here.","آپ کا آرڈر آ گیا ہے۔"],["Please wait.","براہِ کرم انتظار کریں۔"],["Thank you.","شکریہ"],["Is everything correct?","کیا سب کچھ ٹھیک ہے؟"]]},{group:"Shopping",items:[["How much does this cost?","اس کی قیمت کیا ہے؟"],["I need help.","مجھے مدد چاہیے۔"],["Do you have another size?","کیا آپ کے پاس دوسرا سائز ہے؟"],["Thank you.","شکریہ"]]},{group:"Transport",items:[["Where are you going?","آپ کہاں جا رہے ہیں؟"],["Please stop here.","براہِ کرم یہاں روکیں۔"],["How much is the fare?","کرایہ کتنا ہے؟"]]},{group:"Healthcare",items:[["I need assistance.","مجھے مدد درکار ہے۔"],["I do not understand.","مجھے سمجھ نہیں آیا۔"],["Please explain again.","براہِ کرم دوبارہ سمجھائیں۔"]]}];
+  let stream=null,landmarker=null,drawer=null,raf=0,latestVec=null,paused=false,frameMatch="",streak=0,lastAdded=0,transcript=[],custom=readJson(KEY,[]),isListening=false,recognition=null;
+  function readJson(key,fallback){try{const v=JSON.parse(localStorage.getItem(key)||"null");return v??fallback}catch{return fallback}}function writeJson(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}}
+  function toast(msg){const t=$("toast");t.textContent=msg;t.classList.remove("hidden");setTimeout(()=>t.classList.add("hidden"),2400)}
+  document.querySelectorAll(".tab").forEach(btn=>btn.addEventListener("click",()=>{document.querySelectorAll(".tab").forEach(t=>t.setAttribute("aria-selected",String(t===btn)));document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id===btn.dataset.page));}));
+  function speak(text,lang="en-US",statusEl=null){if(!text.trim())return;if(!("speechSynthesis"in window)){if(statusEl)statusEl.textContent="Speech synthesis is not supported by this browser. You can still use the written message.";else toast("Speech synthesis is not supported.");return}const voices=speechSynthesis.getVoices();const prefix=lang.slice(0,2).toLowerCase();const candidates=voices.filter(v=>v.lang.toLowerCase().startsWith(prefix));if(!candidates.length&&prefix==="ur"){if(statusEl)statusEl.textContent="No Urdu voice is available in this browser. The Urdu text is still available to read or show.";else toast("No Urdu voice found; written text is available.");return}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang=lang;u.rate=.92;if(candidates.length)u.voice=candidates[0];u.onerror=()=>{if(statusEl)statusEl.textContent="The selected voice could not read this message. Try another browser voice."};speechSynthesis.speak(u);if(statusEl)statusEl.textContent=candidates.length?`Speaking with ${candidates[0].name}.`:`Using browser default ${lang} voice.`}
+  $("speakBtn").onclick=()=>speak($("messageText").value,$("ttsLang").value,$("ttsStatus"));$("pauseSpeech").onclick=()=>speechSynthesis?.pause();$("resumeSpeech").onclick=()=>speechSynthesis?.resume();$("stopSpeech").onclick=()=>speechSynthesis?.cancel();$("clearText").onclick=()=>{$("messageText").value=""};
+  function addTranscript(item){transcript.push({...item,time:new Date().toISOString()});renderTranscript();updateSuggestions()}
+  function renderTranscript(){const box=$("transcript");box.replaceChildren();if(!transcript.length){box.innerHTML='<p class="empty">Recognized prototype matches will appear here. Transcript is not saved unless you opt in.</p>';$("summary").textContent="A summary will be based only on recognized words; no missing details or emotions are inferred.";return}for(const m of transcript){const d=document.createElement("div");d.className="transcript-item";const time=new Date(m.time).toLocaleTimeString();d.innerHTML=`<strong>${escapeHtml(m.en)}</strong><div class="urdu" lang="ur">${escapeHtml(m.ur)}</div><time>${time} · experimental confidence ${Math.round(m.confidence*100)}%</time>`;box.append(d)}const words=transcript.map(x=>x.en);$("summary").textContent=`Conversation so far: ${words.join(", ")}. This summary repeats recognized words only; it does not infer a sentence or intent.`;box.scrollTop=box.scrollHeight}
+  function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+  function updateSuggestions(){const text=transcript.slice(-4).map(x=>x.en).join(" ").toLowerCase();const tags=[];if(/order|here|deliver/.test(text))tags.push("order","delivery");if(/shop|cost|price|size/.test(text))tags.push("shopping");if(/where|bus|fare|stop/.test(text))tags.push("transport");if(/help|doctor|medical/.test(text))tags.push("help","medical");if(/thank/.test(text))tags.push("thank");const list=responses.filter(r=>!tags.length?r.tags.includes("default"):r.tags.some(t=>tags.includes(t))).slice(0,5);$("suggestionContext").textContent=tags.length?`Curated replies related to: ${tags.join(", ")}. Select a reply; nothing is sent automatically.`:"Choose a curated everyday reply. Suggestions are not sent automatically.";const root=$("suggestions");root.replaceChildren();for(const r of list){const el=document.createElement("div");el.className="suggestion";el.innerHTML=`<div><strong>${escapeHtml(r.en)}</strong><div class="urdu" lang="ur">${escapeHtml(r.ur)}</div><span class="small muted">PSL demonstration currently unavailable.</span></div><div class="suggestion-actions"><button class="btn secondary">Speak</button></div>`;el.querySelector("button").onclick=()=>speak(r.en,"en-US");root.append(el)}}
+  updateSuggestions();
+  $("resetBtn").onclick=()=>{transcript=[];renderTranscript();frameMatch="";streak=0;$("enCaption").textContent="Show a hand sign…";$("urCaption").textContent="ہاتھ کا اشارہ دکھائیں…";$("confidenceText").textContent="No match";$("confidenceMeter").style.width="0"};
+  $("copyTranscript").onclick=async()=>{const text=transcript.map(m=>`${new Date(m.time).toLocaleString()} — ${m.en} / ${m.ur}`).join("\n");try{await navigator.clipboard.writeText(text);toast("Transcript copied.")}catch{toast("Clipboard unavailable in this browser.")}};
+  $("exportTranscript").onclick=()=>download("sign-to-action-transcript.txt",transcript.map(m=>`${new Date(m.time).toLocaleString()} — ${m.en} / ${m.ur} (${Math.round(m.confidence*100)}% experimental)`).join("\n"));
+  $("saveConversation").onclick=()=>{if(!$("consentSave").checked){toast("Please opt in before saving conversation history.");return}if(!transcript.length){toast("There is no transcript to save.");return}const saved=readJson(TRANSCRIPT_KEY,[]);saved.push({savedAt:new Date().toISOString(),items:transcript});if(writeJson(TRANSCRIPT_KEY,saved))toast("Transcript saved on this device.");else toast("Could not save locally; storage may be full.")};
+  function download(name,text){const a=document.createElement("a"),u=URL.createObjectURL(new Blob([text],{type:"text/plain;charset=utf-8"}));a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
+  function normalize(lm){const w=lm[0],r=lm.map(p=>[p.x-w.x,p.y-w.y,p.z-w.z]),d=Math.max(...r.map(([x,y,z])=>Math.hypot(x,y,z)),1e-5);return r.flatMap(([x,y,z])=>[x/d,y/d,z/d])}
+  function classify(lm,vec){let best=null,bestDist=Infinity;for(const s of custom){if(!Array.isArray(s.vec)||s.vec.length!==vec.length)continue;const d=Math.sqrt(vec.reduce((sum,v,i)=>sum+(v-s.vec[i])**2,0));if(d<bestDist){bestDist=d;best=s}}if(best&&bestDist<1.2)return{en:best.en,ur:best.ur,id:`custom:${best.en}`,confidence:Math.max(.5,Math.min(.9,1-bestDist/2)),unverified:true};const up=[lm[8].y<lm[6].y,lm[12].y<lm[10].y,lm[16].y<lm[14].y,lm[20].y<lm[18].y],thumb=Math.abs(lm[4].x-lm[2].x)>.065;let index=-1;if(up.every(Boolean))index=0;else if(up.every(x=>!x)&&!thumb)index=1;else if(up[0]&&!up[1]&&!up[2]&&!up[3]&&!thumb)index=2;else if(up[0]&&up[1]&&!up[2]&&!up[3])index=3;else if(up[0]&&up[1]&&up[2]&&!up[3])index=4;else if(up.every(Boolean)&&!thumb)index=5;else if(!up[0]&&!up[1]&&!up[2]&&up[3]&&thumb)index=6;else if(up[0]&&!up[1]&&!up[2]&&up[3]&&thumb)index=7;if(index<0)return null;const match=builtIn[index];const uncertainty=up.filter((v,i)=>i<4).length;return{en:match.en,ur:match.ur,id:match.id,confidence:.62+(index===0||index===1?.1:0),unverified:true}}
+  function drawMatch(m){$("enCaption").textContent=m.en;$("urCaption").textContent=m.ur;$("confidenceText").textContent=`${Math.round(m.confidence*100)}% · experimental pose match`;$("confidenceMeter").style.width=`${Math.round(m.confidence*100)}%`;$("liveBadge").textContent=`Prototype match: ${m.en}`;const now=Date.now();if(now-lastAdded>2200){addTranscript(m);lastAdded=now}}
+  async function startCamera(){if(!navigator.mediaDevices?.getUserMedia){cameraError("Camera access is unavailable. Use a current browser over HTTPS.");return}$("cameraBtn").disabled=true;$("stageMessage").textContent="Loading hand tracking…";$("liveBadge").textContent="Loading model…";try{const vision=await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");if(!landmarker)landmarker=await HandLandmarker.createFromOptions(vision,{baseOptions:{modelAssetPath:"https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",delegate:"GPU"},runningMode:"VIDEO",numHands:1});stream=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:640},height:{ideal:480}},audio:false});$("cam").srcObject=stream;await $("cam").play();$("cam").classList.remove("hidden");$("overlay").classList.remove("hidden");$("stageMessage").classList.add("hidden");const canvas=$("overlay");canvas.width=$("cam").videoWidth||640;canvas.height=$("cam").videoHeight||480;drawer=new DrawingUtils(canvas.getContext("2d"));paused=false;$("pauseBtn").disabled=false;$("pauseBtn").textContent="Pause translation";$("cameraBtn").textContent="Stop camera";$("cameraBtn").disabled=false;$("liveBadge").textContent="Camera active · local processing";loop() }catch(e){console.error("Camera setup failed",e);cameraError(e.name==="NotAllowedError"?"Camera permission was denied. Allow access in browser settings and try again.":`${e.message||"Could not start camera"}. Check camera permission and HTTPS.`)}}
+  function cameraError(msg){$("cameraBtn").disabled=false;$("cameraBtn").textContent="Start camera";$("stageMessage").classList.remove("hidden");$("stageMessage").textContent=msg;$("liveBadge").textContent="Camera unavailable";$ ("status").textContent=msg}
+  function loop(){if(!stream||!stream.active)return;raf=requestAnimationFrame(loop);if(paused||$("cam").readyState<2)return;const now=performance.now(),video=$("cam"),canvas=$("overlay"),ctx=canvas.getContext("2d");try{const result=landmarker.detectForVideo(video,now);ctx.clearRect(0,0,canvas.width,canvas.height);if(result.landmarks?.[0]){const lm=result.landmarks[0];drawer.drawConnectors(lm,HandLandmarker.HAND_CONNECTIONS,{color:"#38bdf8",lineWidth:3});drawer.drawLandmarks(lm,{color:"#facc15",radius:3});latestVec=normalize(lm);const m=classify(lm,latestVec);if(m&&m.confidence>=.60){if(m.id===frameMatch)streak++;else{frameMatch=m.id;streak=1}if(streak>=18)drawMatch(m)}else{frameMatch="";streak=0;$("liveBadge").textContent="Hand tracked · no confident match";$("enCaption").textContent="Sign not recognized";$("urCaption").textContent="اشارہ پہچانا نہیں گیا";$("confidenceText").textContent="Below threshold";$("confidenceMeter").style.width="0"}}else{latestVec=null;frameMatch="";streak=0;$("liveBadge").textContent="Waiting for hand…"}}catch(e){console.warn("Landmark frame skipped",e)}}
+  function stopCamera(){cancelAnimationFrame(raf);if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$("cam").srcObject=null;$("cam").classList.add("hidden");$("overlay").classList.add("hidden");$("stageMessage").classList.remove("hidden");$("stageMessage").textContent="Camera is off. Start it when you are ready.";$("liveBadge").textContent="Camera off";$("cameraBtn").textContent="Start camera";$("cameraBtn").disabled=false;$("pauseBtn").disabled=true;$("pauseBtn").textContent="Pause translation";latestVec=null}
+  $("cameraBtn").onclick=()=>stream?stopCamera():startCamera();$("pauseBtn").onclick=()=>{paused=!paused;$("pauseBtn").textContent=paused?"Resume translation":"Pause translation";$("liveBadge").textContent=paused?"Translation paused · camera active":"Camera active · local processing"};window.addEventListener("pagehide",stopCamera);
+  $("saveSample").onclick=()=>{const en=$("enInput").value.trim(),ur=$("urInput").value.trim();if(!en||!ur||!latestVec){$("status").textContent="Start the camera, show a hand, and enter English and Urdu labels first.";return}custom.push({en,ur,vec:[...latestVec],verified:false});if(writeJson(KEY,custom)){$("status").textContent="Saved on this device as an unverified single-pose sample; it is not a validated PSL sign.";renderVocab()}else{$("status").textContent="Could not save; local storage may be unavailable or full."}};
+  $("exportSigns").onclick=()=>download("sign-to-action-samples.json",JSON.stringify(custom,null,2));function renderVocab(){const root=$("vocabList");root.replaceChildren();[...builtIn.map(s=>s.en),...custom.map(s=>`★ ${s.en}`)].forEach(s=>{const b=document.createElement("span");b.className="pill";b.textContent=s;root.append(b)})}renderVocab();
+  // Native browser speech recognition is optional; no silent cloud fallback is provided by this app.
+  const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;if(SpeechRecognition){recognition=new SpeechRecognition();recognition.continuous=true;recognition.interimResults=true;recognition.onresult=e=>{let text="";for(let i=e.resultIndex;i<e.results.length;i++)text+=e.results[i][0].transcript;$("speechResult").value=text};recognition.onerror=e=>{$("sttStatus").textContent=`Speech recognition error: ${e.error}. You can type the message instead.`;isListening=false;listenUi()};recognition.onend=()=>{isListening=false;listenUi()}}else{$("sttStatus").textContent="Speech recognition is not supported in this browser. Type into the text box instead.";$("listenBtn").disabled=true}
+  function listenUi(){$("listenBtn").disabled=isListening||!recognition;$("stopListenBtn").disabled=!isListening;$("listenBtn").textContent=isListening?"Listening…":"Start listening"}$("listenBtn").onclick=()=>{if(!recognition)return;recognition.lang=$("sttLang").value;try{recognition.start();isListening=true;listenUi();$("sttStatus").textContent="Listening. Browser microphone permission may be requested."}catch(e){$("sttStatus").textContent=`Could not start: ${e.message}. Type instead.`}};$("stopListenBtn").onclick=()=>recognition?.stop();
+  function renderDictionary(){const q=$("dictSearch").value.trim().toLowerCase(),cat=$("dictCategory").value;const filtered=dictionary.filter(x=>(cat==="all"||x.category===cat)&&(!q||`${x.en} ${x.ur}`.toLowerCase().includes(q)));const root=$("dictionary");root.replaceChildren();if(!filtered.length){root.innerHTML='<p class="empty">No matching entries.</p>';return}for(const x of filtered){const d=document.createElement("article");d.className="dictionary-entry";const favs=readJson(FAV_KEY,[]);d.innerHTML=`<strong>${escapeHtml(x.en)}</strong><div class="urdu" lang="ur">${escapeHtml(x.ur)}</div><span class="pill">${escapeHtml(x.category)}</span> <span class="small muted">PSL demonstration currently unavailable · not verified</span><p class="small muted">Use the official PSL dictionary for reviewed demonstrations and regional information.</p><button class="btn secondary" data-fav="${escapeHtml(x.id)}">${favs.includes(x.id)?"★ Saved":"☆ Favourite"}</button>`;d.querySelector("button").onclick=()=>toggleFav(x.id);root.append(d)}}
+  [...new Set(dictionary.map(x=>x.category))].sort().forEach(c=>{const o=document.createElement("option");o.value=c;o.textContent=c;$("dictCategory").append(o)});$("dictSearch").oninput=renderDictionary;$("dictCategory").onchange=renderDictionary;
+  function toggleFav(id){const f=readJson(FAV_KEY,[]),next=f.includes(id)?f.filter(x=>x!==id):[...f,id];writeJson(FAV_KEY,next);renderDictionary();renderFavourites()}function renderFavourites(){const root=$("favourites");root.replaceChildren();const f=readJson(FAV_KEY,[]);if(!f.length){root.textContent="No favourites saved yet.";return}f.forEach(id=>{const x=dictionary.find(d=>d.id===id);if(x){const b=document.createElement("button");b.className="btn secondary";b.textContent=`★ ${x.en} · ${x.ur}`;b.onclick=()=>toggleFav(id);root.append(b)}})}
+  function renderLessons(){const progress=readJson(LESSON_KEY,[]),root=$("lessons");root.replaceChildren();let total=0,done=0;lessonData.forEach((lesson,li)=>{const section=document.createElement("section");section.className="lesson-card";section.innerHTML=`<h4>${escapeHtml(lesson.title)}</h4><p class="small muted">Practice each item with an educator or official learning resource. No unverified demonstration is presented here.</p>`;lesson.items.forEach((item,ii)=>{total++;const id=`${li}-${ii}`,isDone=progress.includes(id);if(isDone)done++;const row=document.createElement("div");row.className="row";row.innerHTML=`<span style="flex:1">${escapeHtml(item)} · <span class="small muted">PSL demonstration currently unavailable</span></span><button class="btn ${isDone?"secondary":""}" data-lesson="${id}">${isDone?"Completed":"Mark practiced"}</button>`;row.querySelector("button").onclick=()=>{const p=readJson(LESSON_KEY,[]),i=p.indexOf(id);if(i>=0)p.splice(i,1);else p.push(id);writeJson(LESSON_KEY,p);renderLessons()};section.append(row)});root.append(section)}$("progressBar").style.width=`${total?done/total*100:0}%`;$ ("progressLabel").textContent=`${done} of ${total} practice items marked complete on this device.`}
+  function renderQuick(){const root=$("quickCards");quick.forEach(group=>group.items.forEach(([en,ur])=>{const d=document.createElement("article");d.className="quick-card";d.innerHTML=`<strong>${escapeHtml(group.group)}</strong><p>${escapeHtml(en)}</p><p class="urdu" lang="ur">${escapeHtml(ur)}</p><span class="small muted">PSL demonstration currently unavailable.</span><div class="row"><button class="btn secondary">Speak English</button><button class="btn secondary">Speak Urdu</button><button class="btn secondary">☆ Save phrase</button></div>`;const [a,b,c]=d.querySelectorAll("button");a.onclick=()=>speak(en,"en-US");b.onclick=()=>speak(ur,"ur-PK");c.onclick=()=>{const f=readJson("sta_phrase_favourites",[]),v={en,ur};if(!f.some(x=>x.en===en&&x.ur===ur)){f.push(v);writeJson("sta_phrase_favourites",f);toast("Phrase saved on this device.")}else toast("Phrase already saved.")};root.append(d)}))}
+  $("uiLanguage").onchange=()=>{document.documentElement.lang=$("uiLanguage").value;document.documentElement.dir=$("uiLanguage").value==="ur"?"rtl":"ltr";toast("Interface layout direction updated; most interface labels remain in English in this prototype.")};
+  renderDictionary();renderLessons();renderFavourites();renderQuick();
+</script>
 </body>
 </html>
