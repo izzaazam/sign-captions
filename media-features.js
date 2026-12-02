@@ -1,49 +1,282 @@
+// Sign to Action — speech features (text-to-speech and speech-to-text).
+// Classic script, independent of the camera/MediaPipe module, so it keeps working
+// even if the MediaPipe CDN is unreachable. Exposes window.SignToActionSpeech.speak
+// for the quick cards and reply suggestions rendered by the main module.
 (() => {
+  'use strict';
   const byId = id => document.getElementById(id);
-  const setStatus = (id, message) => { const el=byId(id); if(el) el.textContent=message; };
-  let recognition=null, listening=false, voicesPromise=null;
-  const speech=window.speechSynthesis;
+  const setStatus = (el, message) => {
+    const node = typeof el === 'string' ? byId(el) : el;
+    if (node) node.textContent = message;
+  };
+  const toast = message => {
+    const t = byId('toast');
+    if (!t) return;
+    t.textContent = message;
+    t.classList.remove('hidden');
+    clearTimeout(toast.timer);
+    toast.timer = setTimeout(() => t.classList.add('hidden'), 3200);
+  };
 
-  function getVoices(){
-    if(!speech)return Promise.resolve([]);
-    const now=speech.getVoices();if(now.length)return Promise.resolve(now);
-    if(!voicesPromise)voicesPromise=new Promise(resolve=>{
-      let settled=false;const finish=()=>{if(settled)return;settled=true;speech.removeEventListener?.('voiceschanged',finish);resolve(speech.getVoices())};
-      speech.addEventListener?.('voiceschanged',finish);setTimeout(finish,1500);
+  /* ---------------------------------------------------------------- TTS */
+  const synth = 'speechSynthesis' in window ? window.speechSynthesis : null;
+  const ttsSupported = !!(synth && window.SpeechSynthesisUtterance);
+  let currentUtterance = null; // keep a reference: Chrome can garbage-collect it and drop onend
+  let ttsStatusTarget = null;
+
+  // Resolve the browser's voice list, waiting for `voiceschanged` when it is still empty
+  // (Chrome loads voices asynchronously, so the first getVoices() call often returns []).
+  function loadVoices(timeout = 2500) {
+    if (!synth) return Promise.resolve([]);
+    const now = synth.getVoices();
+    if (now.length) return Promise.resolve(now);
+    return new Promise(resolve => {
+      let done = false;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        synth.removeEventListener('voiceschanged', finish);
+        resolve(synth.getVoices());
+      };
+      const timer = setTimeout(finish, timeout);
+      synth.addEventListener('voiceschanged', finish);
     });
-    return voicesPromise;
   }
-  async function speak(text,lang,statusId='ttsStatus'){
-    const value=String(text||'').trim();if(!value){setStatus(statusId,'Enter a message before selecting Speak.');return}
-    if(!speech||!window.SpeechSynthesisUtterance){setStatus(statusId,'Text-to-speech is not supported in this browser. The written message is still available.');return}
-    await getVoices();const voices=speech.getVoices();const prefix=String(lang).toLowerCase().startsWith('ur')?'ur':'en';
-    const options=voices.filter(v=>v.lang?.toLowerCase().startsWith(prefix));
-    if(prefix==='ur'&&!options.length){setStatus(statusId,'No Urdu speech voice is available in this browser. The written Urdu message remains available.');return}
-    speech.cancel();const utterance=new SpeechSynthesisUtterance(value);utterance.lang=lang;if(options.length)utterance.voice=options[0];
-    utterance.onstart=()=>setStatus(statusId,`Speaking with ${utterance.voice?.name||'browser voice'}.`);
-    utterance.onend=()=>setStatus(statusId,'Speech finished.');
-    utterance.onerror=e=>setStatus(statusId,`Speech could not be played (${e.error||'browser error'}). Try another voice or browser.`);
-    try{speech.speak(utterance)}catch(e){setStatus(statusId,`Speech could not start: ${e.message||'browser error'}`)}
+  if (synth) {
+    loadVoices(); // warm the list early; it is refreshed again before each Speak
   }
-  function setListening(active){listening=active;const start=byId('listenBtn'),stop=byId('stopListenBtn');if(start){start.disabled=active||!recognition;start.textContent=active?'Listening…':'Start listening'}if(stop)stop.disabled=!active}
-  function initRecognition(){
-    const Constructor=window.SpeechRecognition||window.webkitSpeechRecognition;const start=byId('listenBtn');
-    if(!Constructor){if(start){start.disabled=true;start.title='Speech recognition is not supported in this browser.'}setStatus('sttStatus','Speech recognition is not supported in this browser. You can type the message instead.');return}
-    try{recognition=new Constructor();recognition.continuous=true;recognition.interimResults=true;
-      recognition.onresult=e=>{const input=byId('speechResult');if(input){let text='';for(let i=0;i<e.results.length;i++)text+=e.results[i][0].transcript;input.value=text}};
-      recognition.onerror=e=>{const messages={'not-allowed':'Microphone permission was denied. Allow microphone access in browser settings and retry.','service-not-allowed':'The browser speech service is blocked. Allow microphone/speech service access or type instead.','audio-capture':'No working microphone was found. Connect or enable one and retry.','network':'Speech recognition service network error. Check connectivity or type instead.','no-speech':'No speech detected. Check the microphone and try again.'};setStatus('sttStatus',messages[e.error]||`Speech recognition error (${e.error||'unknown'}). You can type instead.`);if(e.error!=='no-speech')setListening(false)};
-      recognition.onend=()=>{const wasListening=listening;setListening(false);if(wasListening)setStatus('sttStatus','Listening ended. Start again or type your message.')};
-      if(start)start.onclick=()=>{if(listening)return;recognition.lang=byId('sttLang')?.value||'en-US';setStatus('sttStatus','Listening… browser speech recognition may use the browser provider. This app does not save audio.');try{recognition.start();setListening(true)}catch(e){setListening(false);setStatus('sttStatus',`Could not start speech recognition: ${e.message||'check microphone permission and browser support'}`)}};
-      byId('stopListenBtn')?.addEventListener('click',()=>{if(listening)recognition.stop();setListening(false);setStatus('sttStatus','Listening stopped.')});setListening(false);
-    }catch(e){if(start)start.disabled=true;setStatus('sttStatus',`Speech recognition could not initialize: ${e.message||'browser error'}. Type instead.`)}
+
+  function pickVoice(voices, lang) {
+    const want = String(lang || 'en-US').toLowerCase().replace('_', '-');
+    const base = want.split('-')[0];
+    const norm = v => String(v.lang || '').toLowerCase().replace('_', '-');
+    const matches = voices.filter(v => norm(v) === base || norm(v).startsWith(base + '-'));
+    if (!matches.length) return null;
+    const score = v => {
+      let s = 0;
+      if (norm(v) === want) s += 4;
+      if (base === 'en' && /^en-(us|gb)$/.test(norm(v))) s += 2;
+      if (v.localService) s += 1;
+      if (v.default) s += 1;
+      return s;
+    };
+    return matches.slice().sort((a, b) => score(b) - score(a))[0];
   }
-  function init(){
-    const speakButton=byId('speakBtn');if(speakButton)speakButton.onclick=()=>speak(byId('messageText')?.value,byId('ttsLang')?.value||'en-US');
-    byId('pauseSpeech')?.addEventListener('click',()=>speech?.pause());byId('resumeSpeech')?.addEventListener('click',()=>speech?.resume());
-    byId('stopSpeech')?.addEventListener('click',()=>{speech?.cancel();setStatus('ttsStatus','Speech stopped.')});
-    byId('clearText')?.addEventListener('click',()=>{if(byId('messageText'))byId('messageText').value='';setStatus('ttsStatus','Message cleared.')});
-    document.addEventListener('click',e=>{const button=e.target.closest('#quickCards button');if(!button)return;const card=button.closest('.quick-card');if(!card)return;const text=card.querySelector('p:not(.urdu)')?.textContent||card.querySelector('p')?.textContent;const ur=/اردو|Urdu/i.test(button.textContent);speak(text,ur?'ur-PK':'en-US')});
-    initRecognition();
+
+  function updateTtsButtons(state) {
+    const pause = byId('pauseSpeech'), resume = byId('resumeSpeech'), stop = byId('stopSpeech');
+    if (pause) pause.disabled = state !== 'speaking';
+    if (resume) resume.disabled = state !== 'paused';
+    if (stop) stop.disabled = state === 'idle';
   }
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+
+  async function speak(text, lang = 'en-US', statusEl = null) {
+    const report = message => (statusEl ? setStatus(statusEl, message) : toast(message));
+    ttsStatusTarget = statusEl;
+    const value = String(text ?? '').trim();
+    if (!value) { report('There is no text to speak. Type a message first.'); return false; }
+    if (!ttsSupported) { report('Text-to-speech is not supported in this browser. The written message is still available.'); return false; }
+
+    report('Checking available voices…');
+    const voices = await loadVoices();
+    const voice = pickVoice(voices, lang);
+    const isUrdu = String(lang).toLowerCase().startsWith('ur');
+    if (isUrdu && !voice) {
+      report('Urdu speech is not available: this browser has no Urdu voice installed. Nothing was spoken — please show the written Urdu text instead.');
+      updateTtsButtons('idle');
+      return false;
+    }
+    if (!voices.length && !isUrdu) {
+      // Some browsers report no voices but still speak with a default; try and report honestly.
+      report('No voice list was reported by the browser; trying the default voice…');
+    }
+
+    synth.cancel();
+    const utterance = new SpeechSynthesisUtterance(value);
+    utterance.lang = voice?.lang || lang;
+    if (voice) utterance.voice = voice;
+    utterance.rate = 0.95;
+    currentUtterance = utterance;
+    const mine = () => currentUtterance === utterance;
+    utterance.onstart = () => { if (mine()) { report(`Speaking with ${voice ? `${voice.name} (${voice.lang})` : 'the browser default voice'}.`); updateTtsButtons('speaking'); } };
+    utterance.onpause = () => { if (mine()) { report('Speech paused.'); updateTtsButtons('paused'); } };
+    utterance.onresume = () => { if (mine()) { report('Speech resumed.'); updateTtsButtons('speaking'); } };
+    utterance.onend = () => { if (mine()) { currentUtterance = null; report('Speech finished.'); updateTtsButtons('idle'); } };
+    utterance.onerror = e => {
+      if (!mine()) return;
+      currentUtterance = null;
+      updateTtsButtons('idle');
+      if (e.error === 'interrupted' || e.error === 'canceled') return; // caused by Stop or a new Speak
+      const reasons = {
+        'not-allowed': 'the browser blocked speech (interact with the page first, then try again)',
+        'language-unavailable': 'the selected language is not available',
+        'voice-unavailable': 'the selected voice is not available',
+        'synthesis-unavailable': 'no speech engine is available',
+        'synthesis-failed': 'the speech engine failed',
+        'audio-busy': 'the audio device is busy',
+        'audio-hardware': 'no audio output device was found',
+        'network': 'a network voice could not be reached',
+        'text-too-long': 'the message is too long'
+      };
+      report(`Speech could not be played: ${reasons[e.error] || e.error || 'unknown browser error'}.`);
+    };
+    // Chrome occasionally drops an utterance queued in the same tick as cancel().
+    await new Promise(r => setTimeout(r, 60));
+    if (!mine()) return false;
+    try {
+      synth.speak(utterance);
+      updateTtsButtons('speaking');
+      if (synth.paused) synth.resume(); // a previous pause would otherwise block the new utterance
+    } catch (e) {
+      currentUtterance = null;
+      updateTtsButtons('idle');
+      report(`Speech could not start: ${e.message || 'browser error'}.`);
+      return false;
+    }
+    return true;
+  }
+
+  function initTts() {
+    const status = byId('ttsStatus');
+    const speakBtn = byId('speakBtn');
+    if (!ttsSupported) {
+      ['speakBtn', 'pauseSpeech', 'resumeSpeech', 'stopSpeech'].forEach(id => { const b = byId(id); if (b) b.disabled = true; });
+      setStatus(status, 'Text-to-speech is not supported in this browser. You can still show the written message.');
+    } else {
+      updateTtsButtons('idle');
+    }
+    speakBtn?.addEventListener('click', () => speak(byId('messageText')?.value, byId('ttsLang')?.value || 'en-US', status));
+    byId('pauseSpeech')?.addEventListener('click', () => {
+      if (!synth?.speaking || synth.paused) return;
+      synth.pause();
+      setStatus(ttsStatusTarget || status, 'Speech paused.');
+      updateTtsButtons('paused');
+    });
+    byId('resumeSpeech')?.addEventListener('click', () => {
+      if (!synth?.paused) return;
+      synth.resume();
+      setStatus(ttsStatusTarget || status, 'Speech resumed.');
+      updateTtsButtons('speaking');
+    });
+    byId('stopSpeech')?.addEventListener('click', () => {
+      if (!synth) return;
+      currentUtterance = null;
+      synth.cancel();
+      if (synth.paused) synth.resume();
+      setStatus(ttsStatusTarget || status, 'Speech stopped.');
+      updateTtsButtons('idle');
+    });
+    byId('clearText')?.addEventListener('click', () => {
+      const t = byId('messageText');
+      if (t) t.value = '';
+      setStatus(status, 'Message cleared.');
+    });
+  }
+
+  /* ---------------------------------------------------------------- STT */
+  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+  let recognition = null;
+  let listening = false;
+  let stopRequested = false;
+  let lastError = '';
+  let baseText = '';
+
+  function setListening(active) {
+    listening = active;
+    const start = byId('listenBtn'), stop = byId('stopListenBtn');
+    if (start) {
+      start.disabled = active || !Recognition;
+      start.textContent = active ? 'Listening…' : 'Start listening';
+    }
+    if (stop) stop.disabled = !active;
+  }
+
+  const sttErrors = {
+    'not-allowed': 'Microphone permission was denied. Allow microphone access for this site in your browser settings, then select Start listening again.',
+    'service-not-allowed': 'The browser’s speech-recognition service is not allowed or not available here. You can type your message instead.',
+    'audio-capture': 'No microphone is available. Connect or enable a microphone (and check it is not used by another app), then try again.',
+    'network': 'Speech recognition needs the browser’s online speech service and the network request failed. Check your connection, or type instead.',
+    'no-speech': 'No speech was heard. Check the microphone and try again.',
+    'aborted': 'Listening was interrupted.',
+    'language-not-supported': 'The selected recognition language is not supported by this browser. Try English, or type instead.',
+    'bad-grammar': 'The speech-recognition service reported an error. Try again or type instead.'
+  };
+
+  function createRecognition() {
+    const r = new Recognition();
+    r.continuous = true;
+    r.interimResults = true;
+    r.maxAlternatives = 1;
+    r.onstart = () => {
+      setListening(true);
+      setStatus('sttStatus', 'Listening… speak now. Select Stop listening when finished.');
+    };
+    r.onresult = e => {
+      let text = '';
+      for (let i = 0; i < e.results.length; i++) text += e.results[i][0].transcript;
+      const out = byId('speechResult');
+      if (out) out.value = (baseText ? baseText + ' ' : '') + text.trim();
+    };
+    r.onerror = e => {
+      lastError = e.error || 'unknown';
+      if (lastError === 'aborted' && stopRequested) return;
+      setStatus('sttStatus', sttErrors[lastError] || `Speech recognition service error (${lastError}). You can type your message instead.`);
+    };
+    r.onend = () => {
+      const hadError = !!lastError;
+      setListening(false);
+      if (stopRequested) setStatus('sttStatus', 'Listening stopped. You can edit the text above.');
+      else if (!hadError) setStatus('sttStatus', 'Listening ended. Select Start listening to continue, or type your message.');
+      stopRequested = false;
+    };
+    return r;
+  }
+
+  function initStt() {
+    const start = byId('listenBtn'), stop = byId('stopListenBtn');
+    if (!Recognition) {
+      if (start) { start.disabled = true; start.textContent = 'Speech input unavailable'; start.title = 'Speech recognition is not supported in this browser.'; }
+      if (stop) stop.disabled = true;
+      setStatus('sttStatus', 'Speech recognition is not supported in this browser (it is available in Chrome, Edge and Safari). Please type your message in the box instead.');
+      return;
+    }
+    if (!window.isSecureContext) {
+      if (start) start.disabled = true;
+      setStatus('sttStatus', 'Speech recognition needs a secure (HTTPS) page. Please type your message instead.');
+      return;
+    }
+    setStatus('sttStatus', 'Note: your browser’s speech service (for Chrome, Google’s servers) processes the audio while listening. This app does not record or save audio.');
+    setListening(false);
+    start?.addEventListener('click', () => {
+      if (listening) return;
+      try {
+        if (!recognition) recognition = createRecognition();
+        recognition.lang = byId('sttLang')?.value || 'en-US';
+        lastError = '';
+        stopRequested = false;
+        baseText = (byId('speechResult')?.value || '').trim();
+        start.disabled = true;
+        setStatus('sttStatus', 'Starting microphone… allow microphone access if your browser asks.');
+        recognition.start();
+      } catch (e) {
+        setListening(false);
+        setStatus('sttStatus', `Could not start speech recognition: ${e.message || 'browser error'}. You can type instead.`);
+      }
+    });
+    stop?.addEventListener('click', () => {
+      if (!recognition) return;
+      stopRequested = true;
+      try { recognition.stop(); } catch { /* already stopped */ }
+      setListening(false);
+      setStatus('sttStatus', 'Listening stopped. You can edit the text above.');
+    });
+    window.addEventListener('pagehide', () => { if (listening) { stopRequested = true; recognition.abort(); } });
+  }
+
+  window.SignToActionSpeech = { speak, loadVoices, pickVoice, ttsSupported, recognitionSupported: !!Recognition };
+
+  function init() { initTts(); initStt(); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });
+  else init();
 })();
