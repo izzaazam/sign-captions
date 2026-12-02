@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Live Sign Language Captions</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #111; color: #fff; margin: 0; padding: 24px; display: flex; flex-direction: column; align-items: center; }
+    .stage { position: relative; width: 640px; max-width: 100%; border-radius: 12px; overflow: hidden; background: #000; }
+    video, canvas { width: 100%; display: block; transform: scaleX(-1); }
+    canvas { position: absolute; inset: 0; pointer-events: none; }
+    .caption-bar { margin-top: 14px; width: 640px; max-width: 100%; background: rgba(0,0,0,0.85); border: 1px solid #333; border-radius: 10px; padding: 16px; min-height: 64px; font-size: 1.5rem; font-weight: 600; }
+    .controls { margin-top: 14px; display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+    input, button { padding: 8px 12px; border-radius: 8px; border: 1px solid #444; background: #222; color: #fff; font-size: 0.95rem; }
+    button { cursor: pointer; background: #2563eb; border-color: #2563eb; }
+    button.secondary { background: #2a2a2a; border-color: #444; }
+  </style>
+</head>
+<body>
+  <div class="stage">
+    <video id="cam" autoplay playsinline></video>
+    <canvas id="overlay"></canvas>
+  </div>
+  <div class="caption-bar" id="caption">Allow camera access to start...</div>
+  <div class="controls">
+    <input id="labelInput" type="text" placeholder="Label (e.g. A, Hello, Yes)" style="width: 170px;" />
+    <button id="saveSample" class="secondary">Save Pose Sample</button>
+    <button id="clearSentence" class="secondary">Clear Captions</button>
+  </div>
+
+  <script type="module">
+    import { FilesetResolver, HandLandmarker, DrawingUtils } from "https://jsdelivr.net";
+
+    const video = document.getElementById("cam");
+    const canvas = document.getElementById("overlay");
+    const ctx = canvas.getContext("2d");
+    const captionEl = document.getElementById("caption");
+    const labelInput = document.getElementById("labelInput");
+
+    const samples = []; // { label, vec }
+    let latestVec = null;
+    let lastCommitted = "";
+    let streak = 0;
+    let sentence = "";
+
+    const vision = await FilesetResolver.forVisionTasks(
+      "https://jsdelivr.net/wasm"
+    );
+    const landmarker = await HandLandmarker.createFromOptions(vision, {
+      baseOptions: {
+        modelAssetPath: "https://googleapis.com",
+        delegate: "GPU"
+      },
+      runningMode: "VIDEO",
+      numHands: 1
+    });
+
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 } });
+    video.srcObject = stream;
+    await video.play();
+    canvas.width = video.videoWidth || 640;
+    canvas.height = video.videoHeight || 480;
+
+    const drawer = new DrawingUtils(ctx);
+    captionEl.textContent = "Show a hand sign or save sample poses below.";
+
+    function normalizeLandmarks(lm) {
+      const wrist = lm[0];
+      const rel = lm.map(p => [p.x - wrist.x, p.y - wrist.y, p.z - wrist.z]);
+      const maxDist = Math.max(...rel.map(([x, y, z]) => Math.hypot(x, y, z)), 1e-5);
+      return rel.flatMap(([x, y, z]) => [x / maxDist, y / maxDist, z / maxDist]);
+    }
+
+    function predict(vec) {
+      if (!samples.length) return null;
+      let bestLabel = null;
+      let bestDist = Infinity;
+      for (const s of samples) {
+        let sum = 0;
+        for (let i = 0; i < vec.length; i++) {
+          const d = vec[i] - s.vec[i];
+          sum += d * d;
+        }
+        const dist = Math.sqrt(sum);
+        if (dist < bestDist) {
+          bestDist = dist;
+          bestLabel = s.label;
+        }
+      }
+      return bestDist < 1.35 ? bestLabel : null;
+    }
+
+    document.getElementById("saveSample").onclick = () => {
+      const label = labelInput.value.trim();
+      if (!label || !latestVec) return;
+      samples.push({ label, vec: latestVec });
+      captionEl.textContent = `Saved sample for "${label}" (${samples.length} total)`;
+    };
+
+    document.getElementById("clearSentence").onclick = () => {
+      sentence = "";
+      lastCommitted = "";
+      captionEl.textContent = "";
+    };
+
+    let lastTime = -1;
+    function loop(now) {
+      if (now !== lastTime) {
+        lastTime = now;
+        const res = landmarker.detectForVideo(video, now);
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        if (res.landmarks && res.landmarks[0]) {
+          const lm = res.landmarks[0];
+          drawer.drawConnectors(lm, HandLandmarker.HAND_CONNECTIONS, { color: "#38bdf8", lineWidth: 3 });
+          drawer.drawLandmarks(lm, { color: "#facc15", radius: 3 });
+
+          latestVec = normalizeLandmarks(lm);
+          const guess = predict(latestVec);
+
+          if (guess && guess === lastCommitted) {
+            streak++;
+          } else {
+            lastCommitted = guess || "";
+            streak = guess ? 1 : 0;
+          }
+
+          if (streak === 12) {
+            sentence += (sentence ? " " : "") + guess;
+          }
+          captionEl.textContent = sentence || (guess ? `Detecting: ${guess}...` : "Listening for sign...");
+        } else {
+          latestVec = null;
+          streak = 0;
+        }
+      }
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
