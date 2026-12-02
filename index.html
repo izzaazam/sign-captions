@@ -3,140 +3,332 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Live Sign Language Captions</title>
+  <title>PSL & Sign Language Live Captions (English & Urdu)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu&display=swap" rel="stylesheet" />
   <style>
-    body { font-family: system-ui, sans-serif; background: #111; color: #fff; margin: 0; padding: 24px; display: flex; flex-direction: column; align-items: center; }
-    .stage { position: relative; width: 640px; max-width: 100%; border-radius: 12px; overflow: hidden; background: #000; }
+    * { box-sizing: border-box; }
+    body { font-family: system-ui, -apple-system, sans-serif; background: #0b1120; color: #f8fafc; margin: 0; padding: 18px; display: flex; flex-direction: column; align-items: center; }
+    h1 { margin: 0 0 12px; font-size: 1.25rem; text-align: center; }
+    .stage { position: relative; width: 640px; max-width: 100%; border-radius: 14px; overflow: hidden; background: #000; border: 1px solid #1e293b; }
     video, canvas { width: 100%; display: block; transform: scaleX(-1); }
     canvas { position: absolute; inset: 0; pointer-events: none; }
-    .caption-bar { margin-top: 14px; width: 640px; max-width: 100%; background: rgba(0,0,0,0.85); border: 1px solid #333; border-radius: 10px; padding: 16px; min-height: 64px; font-size: 1.5rem; font-weight: 600; }
-    .controls { margin-top: 14px; display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
-    input, button { padding: 8px 12px; border-radius: 8px; border: 1px solid #444; background: #222; color: #fff; font-size: 0.95rem; }
-    button { cursor: pointer; background: #2563eb; border-color: #2563eb; }
-    button.secondary { background: #2a2a2a; border-color: #444; }
+    .badge { position: absolute; top: 10px; left: 10px; background: rgba(15, 23, 42, .85); padding: 5px 10px; border-radius: 999px; font-size: .8rem; border: 1px solid #334155; }
+    .captions { margin-top: 12px; width: 640px; max-width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .box { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 14px; min-height: 88px; display: flex; flex-direction: column; justify-content: space-between; }
+    .box-head { display: flex; justify-content: space-between; align-items: center; color: #94a3b8; font-size: .75rem; text-transform: uppercase; margin-bottom: 6px; }
+    .en-text { font-size: 1.3rem; font-weight: 600; overflow-wrap: anywhere; }
+    .ur-text { font-family: 'Noto Nastaliq Urdu', serif; font-size: 1.4rem; direction: rtl; text-align: right; line-height: 2; overflow-wrap: anywhere; }
+    .panel { margin-top: 12px; width: 640px; max-width: 100%; background: #111827; border: 1px solid #1f2937; border-radius: 12px; padding: 12px; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; align-items: center; }
+    input, select, button { padding: 9px 12px; border-radius: 8px; border: 1px solid #374151; background: #1f2937; color: #fff; font-size: .9rem; }
+    button { cursor: pointer; background: #2563eb; border-color: #2563eb; font-weight: 600; }
+    button.secondary { background: #334155; border-color: #475569; }
+    button.success { background: #059669; border-color: #059669; }
+    .guide { margin-top: 10px; font-size: .82rem; color: #94a3b8; line-height: 1.6; text-align: center; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 8px; }
+    .chip { background: #1e293b; border: 1px solid #334155; padding: 4px 9px; border-radius: 999px; font-size: .78rem; color: #cbd5e1; }
+    @media (max-width: 520px) { body { padding: 12px; } .captions { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
+  <h1>Sign Language Live Translator • اشاروں کی زبان کا مترجم</h1>
+
   <div class="stage">
-    <video id="cam" autoplay playsinline></video>
+    <video id="cam" autoplay playsinline muted></video>
     <canvas id="overlay"></canvas>
-  </div>
-  <div class="caption-bar" id="caption">Allow camera access to start...</div>
-  <div class="controls">
-    <input id="labelInput" type="text" placeholder="Label (e.g. A, Hello, Yes)" style="width: 170px;" />
-    <button id="saveSample" class="secondary">Save Pose Sample</button>
-    <button id="clearSentence" class="secondary">Clear Captions</button>
+    <div class="badge" id="liveBadge">Loading hand-tracking model…</div>
   </div>
 
+  <div class="captions">
+    <section class="box">
+      <div class="box-head"><span>English</span><button class="secondary" style="padding:3px 8px;font-size:.75rem" id="speakEnBtn" type="button">Speak</button></div>
+      <div class="en-text" id="enCaption">Starting camera…</div>
+    </section>
+    <section class="box">
+      <div class="box-head" style="flex-direction:row-reverse"><span>اردو</span><button class="secondary" style="padding:3px 8px;font-size:.75rem" id="speakUrBtn" type="button">آواز</button></div>
+      <div class="ur-text" id="urCaption">کیمرہ شروع ہو رہا ہے...</div>
+    </section>
+  </div>
+
+  <section class="panel">
+    <div class="row" style="margin-bottom:10px">
+      <label style="font-size:.85rem;color:#cbd5e1"><input type="checkbox" id="autoVoice" /> Auto-speak captions</label>
+      <select id="voiceLang" aria-label="Voice language">
+        <option value="both">Speak English + Urdu</option>
+        <option value="en">Speak English only</option>
+        <option value="ur">Speak Urdu only</option>
+      </select>
+      <button id="clearBtn" class="secondary" type="button">Clear Text</button>
+      <button id="exportBtn" class="secondary" type="button">Export Signs (JSON)</button>
+    </div>
+    <div class="row">
+      <input id="enInput" type="text" placeholder="English (e.g. Water)" aria-label="English sign label" />
+      <input id="urInput" type="text" placeholder="اردو (مثلاً پانی)" aria-label="Urdu sign label" style="direction:rtl" />
+      <button id="saveSample" class="success" type="button">+ Save New Sign</button>
+    </div>
+    <div class="guide" id="status">Hold a sign steady for about 1 second. Camera access is required; use this page over HTTPS.</div>
+    <div class="chips" id="vocabList" aria-label="Available sign labels"></div>
+  </section>
+
   <script type="module">
-    import { FilesetResolver, HandLandmarker, DrawingUtils } from "https://jsdelivr.net";
+    import { FilesetResolver, HandLandmarker, DrawingUtils } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm";
+
+    // Optional Supabase settings. Leave empty to use this device's local storage only.
+    const SUPABASE_URL = "";
+    const SUPABASE_ANON_KEY = "";
+    const STORAGE_KEY = "psl_custom_signs";
 
     const video = document.getElementById("cam");
     const canvas = document.getElementById("overlay");
     const ctx = canvas.getContext("2d");
-    const captionEl = document.getElementById("caption");
-    const labelInput = document.getElementById("labelInput");
+    const enCaption = document.getElementById("enCaption");
+    const urCaption = document.getElementById("urCaption");
+    const liveBadge = document.getElementById("liveBadge");
+    const statusEl = document.getElementById("status");
+    const vocabList = document.getElementById("vocabList");
 
-    const samples = []; // { label, vec }
+    // These are demo pose heuristics, not a validated Pakistan Sign Language dictionary.
+    const BUILT_IN_SIGNS = [
+      { name: "Open Palm", en: "Assalam-o-Alaikum / Hello", ur: "السلام علیکم" },
+      { name: "Closed Fist", en: "Yes", ur: "جی ہاں" },
+      { name: "Index Up", en: "No / Wait", ur: "نہیں / رکیں" },
+      { name: "Two Fingers", en: "Peace / Good", ur: "ٹھیک ہے" },
+      { name: "Three Fingers", en: "Water", ur: "پانی" },
+      { name: "Four Fingers", en: "Help", ur: "مدد" },
+      { name: "Thumb + Pinky", en: "Call / Phone", ur: "فون کریں" },
+      { name: "ILY Sign", en: "Thank You / Love", ur: "شکریہ" }
+    ];
+
+    function readSavedSamples() {
+      try {
+        const value = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+        return Array.isArray(value) ? value.filter(s => s && typeof s.en === "string" && typeof s.ur === "string" && Array.isArray(s.vec)) : [];
+      } catch { return []; }
+    }
+
+    let customSamples = readSavedSamples();
     let latestVec = null;
-    let lastCommitted = "";
+    let lastKey = "";
     let streak = 0;
-    let sentence = "";
+    let enSentence = [];
+    let urSentence = [];
 
-    const vision = await FilesetResolver.forVisionTasks(
-      "https://jsdelivr.net/wasm"
-    );
-    const landmarker = await HandLandmarker.createFromOptions(vision, {
-      baseOptions: {
-        modelAssetPath: "https://googleapis.com",
-        delegate: "GPU"
-      },
-      runningMode: "VIDEO",
-      numHands: 1
-    });
+    function renderVocabChips() {
+      vocabList.replaceChildren();
+      for (const sign of [...BUILT_IN_SIGNS, ...customSamples]) {
+        const chip = document.createElement("span");
+        chip.className = "chip";
+        chip.textContent = `${customSamples.includes(sign) ? "★ " : ""}${sign.en} (${sign.ur})`;
+        vocabList.append(chip);
+      }
+    }
+    renderVocabChips();
 
-    const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 } });
-    video.srcObject = stream;
-    await video.play();
-    canvas.width = video.videoWidth || 640;
-    canvas.height = video.videoHeight || 480;
+    function speakText(text, lang) {
+      if (!("speechSynthesis" in window) || !text) return;
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = lang;
+      utterance.rate = 0.95;
+      window.speechSynthesis.speak(utterance);
+    }
 
-    const drawer = new DrawingUtils(ctx);
-    captionEl.textContent = "Show a hand sign or save sample poses below.";
+    function announceMatch(match) {
+      if (!document.getElementById("autoVoice").checked || !("speechSynthesis" in window)) return;
+      const mode = document.getElementById("voiceLang").value;
+      window.speechSynthesis.cancel();
+      if (mode === "en" || mode === "both") speakText(match.en, "en-US");
+      if (mode === "ur" || mode === "both") speakText(match.ur, "ur-PK");
+    }
+
+    document.getElementById("speakEnBtn").onclick = () => speakText(enCaption.textContent, "en-US");
+    document.getElementById("speakUrBtn").onclick = () => speakText(urCaption.textContent, "ur-PK");
+
+    async function loadCloudSigns() {
+      if (!SUPABASE_URL || !SUPABASE_ANON_KEY) return;
+      try {
+        const response = await fetch(`${SUPABASE_URL}/rest/v1/signs?select=en,ur,vec`, {
+          headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` }
+        });
+        if (!response.ok) throw new Error(`Supabase returned ${response.status}`);
+        const rows = await response.json();
+        if (Array.isArray(rows)) {
+          customSamples = rows.filter(s => s && typeof s.en === "string" && typeof s.ur === "string" && Array.isArray(s.vec));
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(customSamples));
+          renderVocabChips();
+        }
+      } catch (error) { console.warn("Cloud sign load skipped:", error); }
+    }
+
+    async function saveCloudSign(sample) {
+      if (!SUPABASE_URL || !SUPABASE_ANON_KEY) return;
+      const response = await fetch(`${SUPABASE_URL}/rest/v1/signs`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+          Prefer: "return=minimal"
+        },
+        body: JSON.stringify(sample)
+      });
+      if (!response.ok) throw new Error(`Supabase returned ${response.status}`);
+    }
 
     function normalizeLandmarks(lm) {
       const wrist = lm[0];
-      const rel = lm.map(p => [p.x - wrist.x, p.y - wrist.y, p.z - wrist.z]);
-      const maxDist = Math.max(...rel.map(([x, y, z]) => Math.hypot(x, y, z)), 1e-5);
-      return rel.flatMap(([x, y, z]) => [x / maxDist, y / maxDist, z / maxDist]);
+      const relative = lm.map(p => [p.x - wrist.x, p.y - wrist.y, p.z - wrist.z]);
+      const maxDist = Math.max(...relative.map(([x, y, z]) => Math.hypot(x, y, z)), 1e-5);
+      return relative.flatMap(([x, y, z]) => [x / maxDist, y / maxDist, z / maxDist]);
     }
 
-    function predict(vec) {
-      if (!samples.length) return null;
-      let bestLabel = null;
+    function detectBuiltIn(lm) {
+      const indexUp = lm[8].y < lm[6].y;
+      const middleUp = lm[12].y < lm[10].y;
+      const ringUp = lm[16].y < lm[14].y;
+      const pinkyUp = lm[20].y < lm[18].y;
+      const thumbOut = Math.abs(lm[4].x - lm[2].x) > 0.065;
+
+      if (indexUp && middleUp && ringUp && pinkyUp) return BUILT_IN_SIGNS[0]; // Salam
+      if (!indexUp && !middleUp && !ringUp && !pinkyUp && !thumbOut) return BUILT_IN_SIGNS[1]; // Yes
+      if (indexUp && !middleUp && !ringUp && !pinkyUp && !thumbOut) return BUILT_IN_SIGNS[2]; // No
+      if (indexUp && middleUp && !ringUp && !pinkyUp) return BUILT_IN_SIGNS[3]; // Peace/Good
+      if (indexUp && middleUp && ringUp && !pinkyUp) return BUILT_IN_SIGNS[4]; // Water
+      if (indexUp && middleUp && ringUp && pinkyUp && !thumbOut) return BUILT_IN_SIGNS[5]; // Help
+      if (!indexUp && !middleUp && !ringUp && pinkyUp && thumbOut) return BUILT_IN_SIGNS[6]; // Call
+      if (indexUp && !middleUp && !ringUp && pinkyUp && thumbOut) return BUILT_IN_SIGNS[7]; // Thank you
+      return null;
+    }
+
+    function predict(lm, vec) {
+      let best = null;
       let bestDist = Infinity;
-      for (const s of samples) {
+      for (const sample of customSamples) {
+        if (sample.vec.length !== vec.length) continue;
         let sum = 0;
         for (let i = 0; i < vec.length; i++) {
-          const d = vec[i] - s.vec[i];
+          const d = vec[i] - sample.vec[i];
           sum += d * d;
         }
         const dist = Math.sqrt(sum);
-        if (dist < bestDist) {
-          bestDist = dist;
-          bestLabel = s.label;
-        }
+        if (dist < bestDist) { bestDist = dist; best = sample; }
       }
-      return bestDist < 1.35 ? bestLabel : null;
+      if (best && bestDist < 1.2) return { en: best.en, ur: best.ur };
+      return detectBuiltIn(lm);
     }
 
-    document.getElementById("saveSample").onclick = () => {
-      const label = labelInput.value.trim();
-      if (!label || !latestVec) return;
-      samples.push({ label, vec: latestVec });
-      captionEl.textContent = `Saved sample for "${label}" (${samples.length} total)`;
-    };
-
-    document.getElementById("clearSentence").onclick = () => {
-      sentence = "";
-      lastCommitted = "";
-      captionEl.textContent = "";
-    };
-
-    let lastTime = -1;
-    function loop(now) {
-      if (now !== lastTime) {
-        lastTime = now;
-        const res = landmarker.detectForVideo(video, now);
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-        if (res.landmarks && res.landmarks[0]) {
-          const lm = res.landmarks[0];
-          drawer.drawConnectors(lm, HandLandmarker.HAND_CONNECTIONS, { color: "#38bdf8", lineWidth: 3 });
-          drawer.drawLandmarks(lm, { color: "#facc15", radius: 3 });
-
-          latestVec = normalizeLandmarks(lm);
-          const guess = predict(latestVec);
-
-          if (guess && guess === lastCommitted) {
-            streak++;
-          } else {
-            lastCommitted = guess || "";
-            streak = guess ? 1 : 0;
-          }
-
-          if (streak === 12) {
-            sentence += (sentence ? " " : "") + guess;
-          }
-          captionEl.textContent = sentence || (guess ? `Detecting: ${guess}...` : "Listening for sign...");
-        } else {
-          latestVec = null;
-          streak = 0;
-        }
+    document.getElementById("saveSample").onclick = async () => {
+      const en = document.getElementById("enInput").value.trim();
+      const ur = document.getElementById("urInput").value.trim();
+      if (!en || !ur || !latestVec) {
+        statusEl.textContent = "Show your hand to the camera and enter both English and Urdu text first.";
+        return;
       }
-      requestAnimationFrame(loop);
+      const sample = { en, ur, vec: [...latestVec] };
+      customSamples.push(sample);
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(customSamples));
+        await saveCloudSign(sample);
+        statusEl.textContent = `Saved: "${en}" / "${ur}". Local signs are saved in this browser.`;
+      } catch (error) {
+        customSamples.pop();
+        statusEl.textContent = `Could not save sign: ${error.message}`;
+        return;
+      }
+      renderVocabChips();
+    };
+
+    document.getElementById("clearBtn").onclick = () => {
+      enSentence = [];
+      urSentence = [];
+      lastKey = "";
+      streak = 0;
+      enCaption.textContent = "Show a hand sign...";
+      urCaption.textContent = "ہاتھ کا اشارہ دکھائیں...";
+    };
+
+    document.getElementById("exportBtn").onclick = () => {
+      const blob = new Blob([JSON.stringify(customSamples, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "psl-signs.json";
+      link.click();
+      URL.revokeObjectURL(url);
+    };
+
+    async function start() {
+      try {
+        await loadCloudSigns();
+        const vision = await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
+        const landmarker = await HandLandmarker.createFromOptions(vision, {
+          baseOptions: {
+            modelAssetPath: "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",
+            delegate: "GPU"
+          },
+          runningMode: "VIDEO",
+          numHands: 1
+        });
+        const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 }, audio: false });
+        video.srcObject = stream;
+        await video.play();
+        canvas.width = video.videoWidth || 640;
+        canvas.height = video.videoHeight || 480;
+        const drawer = new DrawingUtils(ctx);
+        liveBadge.textContent = "Camera active";
+        enCaption.textContent = "Show a hand sign...";
+        urCaption.textContent = "ہاتھ کا اشارہ دکھائیں...";
+
+        let lastTime = -1;
+        function loop(now) {
+          if (now !== lastTime) {
+            lastTime = now;
+            const result = landmarker.detectForVideo(video, now);
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            if (result.landmarks && result.landmarks[0]) {
+              const lm = result.landmarks[0];
+              drawer.drawConnectors(lm, HandLandmarker.HAND_CONNECTIONS, { color: "#38bdf8", lineWidth: 3 });
+              drawer.drawLandmarks(lm, { color: "#facc15", radius: 3 });
+              latestVec = normalizeLandmarks(lm);
+              const match = predict(lm, latestVec);
+              const key = match ? `${match.en}|${match.ur}` : "";
+              if (key && key === lastKey) streak++;
+              else { lastKey = key; streak = key ? 1 : 0; }
+
+              if (streak === 20 && match) {
+                enSentence.push(match.en);
+                urSentence.push(match.ur);
+                announceMatch(match);
+              }
+              liveBadge.textContent = match ? `Detected: ${match.en}` : "Hand tracked";
+              if (enSentence.length) {
+                enCaption.textContent = enSentence.join(" • ");
+                urCaption.textContent = urSentence.join(" • ");
+              } else if (match) {
+                enCaption.textContent = `Detecting: ${match.en}…`;
+                urCaption.textContent = `شناخت: ${match.ur}…`;
+              }
+            } else {
+              latestVec = null;
+              streak = 0;
+              lastKey = "";
+              liveBadge.textContent = "Waiting for hand…";
+            }
+          }
+          requestAnimationFrame(loop);
+        }
+        requestAnimationFrame(loop);
+      } catch (error) {
+        console.error(error);
+        liveBadge.textContent = "Could not start";
+        enCaption.textContent = "Camera or hand-tracking setup failed.";
+        urCaption.textContent = "کیمرہ یا ہینڈ ٹریکنگ شروع نہیں ہو سکی۔";
+        statusEl.textContent = `${error.message || error} — allow camera access and open this site over HTTPS in a supported browser.`;
+      }
     }
-    requestAnimationFrame(loop);
+
+    start();
   </script>
 </body>
 </html>
